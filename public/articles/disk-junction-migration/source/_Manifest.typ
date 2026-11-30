@@ -13,11 +13,11 @@
 
 			// 每個元素都是獨立的編譯入口。
 			Docs: (
-				(File: "Main.typ"),
+				(File: "index.typ"),
 			),
 
 			// 主入口。構建不校驗它，只原樣帶進發布索引。
-			EntryPoint: "Main.typ",
+			EntryPoint: "index.typ",
 		),
 
 		// 有英文版時再開一條：

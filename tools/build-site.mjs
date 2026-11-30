@@ -3,7 +3,7 @@
 //
 // 執行順序：vite build 先把 public/ 複製進 dist/ 並產出互動頁，本腳本再往 dist/ 寫入所有頁面。
 // 本腳本不做 HTML 解析：正文片段（body.html）、標題錨點與目錄都由
-// tools/ImportMvnPublish.csx 用 AngleSharp 產生，那裏纔有真正的解析器。
+// tools/ImportMvnPublish.cs 用 AngleSharp 產生，那裏纔有真正的解析器。
 //
 // 網址規則見 site.config.mjs 的檔頭註解。
 
@@ -523,7 +523,7 @@ for (const article of catalogArticles) {
 	const strings = text(locale);
 	const bodyFile = path.join(articlesDir, article.slug, article.body);
 	if (!existsSync(bodyFile)) {
-		throw new Error(`build-site: 找不到正文片段 ${path.relative(root, bodyFile)}；請先跑 tools/ImportMvnPublish.csx`);
+		throw new Error(`build-site: 找不到正文片段 ${path.relative(root, bodyFile)}；請先跑 tools/ImportMvnPublish.cs`);
 	}
 	const body = await readFile(bodyFile, "utf8");
 	const work = works.find((item) => item.slug === article.slug);

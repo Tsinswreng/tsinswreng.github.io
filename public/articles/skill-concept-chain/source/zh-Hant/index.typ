@@ -1,7 +1,7 @@
 #import "../../_Common.typ": *
 #show: _Show
 //始作于2026-09-17
-#let Img = ImgPath.with(Base: "skill-concept-chain")
+#let Img = Img.ImgPath.with(Base: ArticleBase("skill-concept-chain"))
 #_Document("skill-concept-chain")[
 	#title[概念鏈skill:讓文檔的術語概念像變量一樣先定義後引用、可溯源]
 
@@ -298,7 +298,7 @@
 
 		#P[
 			*標籤寫在調用處*。
-			詞條寫成 `#MkR[名字][詳解]<名字>` ，
+			詞條寫成 `#MkR[名字<名字>][詳解]` ，
 			標籤緊跟在調用後面，
 			而不是在工廠內部用 `#label()` 集中構造。
 			好處直接落在 F12 上：
@@ -325,14 +325,14 @@
 
 		```typst
 		#let Terms = [
-			#MkR[染色體][
+			#MkR[染色體<染色體>][
 				染色體（chromosome）是細胞核內由 DNA 與蛋白質組成的結構……
-			]<染色體>
+			]
 
-			#MkR[染色單體][
+			#MkR[染色單體<染色單體>][
 				染色單體（chromatid）是 @染色體 複製的產物，
 				兩條拷貝由著絲粒相連……
-			]<染色單體>
+			]
 		]
 
 		#Terms

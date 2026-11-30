@@ -1,20 +1,16 @@
-/*
-pwd=_Mvn
-
-typst compile --root . \
---format bundle \
---features bundle,html \
---input bundle=true \
-AltNav/zh-Hant/Main.typ AltNav/dist
- */
-
-#import "../../_Common.typ": *
+//#import "@local/tsinswreng-scriptorium:0.1.0": *
+#import "/tsinswreng-scriptorium/_.typ": *
+// ── 本地包接线(path锚定) ──
+// 聚合器链已断(`_Mvn/_Common.typ`仍指旧路径`_Mvn/tsinswreng-scriptorium`,该处不存在),
+// 故直接从`@local`包导入。包沙箱禁止包内image()走出包根,
+// 故图片路径在本文件用path()构造(按构造点锚定)后,传包内ImgP/FnImgGenP渲染;
+// HTML靶的marker另传字串,格式与旧版一致(相对发布目录,由Scriptorium.csx解析)。
+#let ToImg = P => path("../" + P)
+#let Img = MkImg(ToImg)
+#let ImgGen = MkImgGen(ToImg)
 // 键盘图的绘制源留在项目根，两个语言目录共用同一份。
 #import "../Keyboard.typ": Keyboard_AltNav
 #show: _Show
-
-#let ImgGen = FnImgGen("AltNav/assets/")
-#let Img = ImgPath.with(Base: "AltNav")
 
 #_Document("AltNav.pdf")[
 
@@ -28,7 +24,7 @@ AltNav/zh-Hant/Main.typ AltNav/dist
 	]
 
 	//#let Target = ""
-	#let Keyboard_AltNav = if Target == TargetPdf {
+	#let Keyboard_AltNav = if Target == Targets.Pdf {
 		Keyboard_AltNav
 	} else {
 		//image("./assets/Keyboard_AltNav.gen.svg")

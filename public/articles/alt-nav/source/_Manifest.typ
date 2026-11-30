@@ -14,14 +14,14 @@
 			// 每個元素都是獨立的編譯入口。
 			Docs: (
 				(
-					File: "Main.typ",
+					File: "index.typ",
 					// 這篇同時當 GitHub README，故帶一個自訂輸入。
 					Inputs: ("IsGithubReadme": "true"),
 				),
 			),
 
 			// 主入口。構建不校驗它，只原樣帶進發布索引。
-			EntryPoint: "Main.typ",
+			EntryPoint: "index.typ",
 		),
 		(
 			Path: "en",

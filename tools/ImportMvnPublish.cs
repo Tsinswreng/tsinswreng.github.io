@@ -1,11 +1,11 @@
 // 將 Mvn 已構建的文檔匯入本站 public/articles；不編譯 Typst，也不推送 Git。
-// dotnet script tools/ImportMvnPublish.csx <path-to-published-manifest.json>
+// dotnet run tools/ImportMvnPublish.cs <path-to-published-manifest.json>
 // 支援兩種發布佈局：schema 1 逐檔列入口、產物在項目發布目錄根；
 // schema 2 以目錄為單位、產物在 <語言目錄>/ 下。
-#r "nuget: Tsinswreng.CsSh, 0.3.0-alpha"
-#r "nuget: AngleSharp, 1.7.0"
-
-#nullable enable
+// 運行形態為 .NET 10+ file-based app；AOT 發布用不到，關掉以免 restore 報 NU1903。
+#:package Tsinswreng.CsSh@0.3.0-alpha
+#:package AngleSharp@1.7.0
+#:property PublishAot=false
 
 using AngleSharp;
 using System.Text.Json;
@@ -20,13 +20,15 @@ var Json = new JsonSerializerOptions {
 	PropertyNameCaseInsensitive = true,
 };
 
-if (Args.Count != 1) {
-	await Write(Stderr, $"Usage: dotnet script {BaseName(CsxDir() / Config.ScriptFileName)} <path-to-published-manifest.json>{Environment.NewLine}", Ct);
+if (args.Length != 1) {
+	await Write(Stderr, $"Usage: dotnet run {BaseName(CsxDir() / Config.ScriptFileName)} <path-to-published-manifest.json>{Environment.NewLine}", Ct);
 	return 2;
 }
 
 try {
-	await Import(FullPath(Args[0]), Ct);
+	await Import(FullPath(args[0]), Ct);
+	// 頂層語句帶返回值時編譯爲 int Main，全路徑都須顯式返回（csx 無此要求）。
+	return 0;
 }
 catch (Exception Error) {
 	await Write(Stderr, $"ImportMvnPublish: {Error.Message}{Environment.NewLine}", Ct);
@@ -44,7 +46,7 @@ async Task Import(Pth ManifestPath, CT Ct) {
 
 	var SourceRoot = DirName(ManifestPath);
 	var Manifest = await ReadManifest(ManifestPath, Ct);
-	var Slug = ReadSlug(Manifest);
+	var Slug = ReadSlug(Manifest, SourceRoot);
 	var Documents = ResolveDocuments(Manifest, SourceRoot);
 	var Destination = RequireUnder(ArticlesRoot / Slug, ArticlesRoot);
 	var Stage = RequireUnder(PublicRoot / $"{Config.StagingDirectoryPrefix}{Guid.NewGuid():N}", PublicRoot);
@@ -73,16 +75,23 @@ async Task<PublishedManifest> ReadManifest(Pth ManifestPath, CT Ct) {
 	return Manifest;
 }
 
-string ReadSlug(PublishedManifest Manifest) {
-	// Slug 必須由文檔 manifest 顯式提供；匯入器絕不從項目名稱推導它。
-	if (!Manifest.ExtensionData.TryGetValue(Config.SlugPropertyName, out var Value) || Value.ValueKind != JsonValueKind.String) {
-		throw new Exception($"manifest {Config.SlugPropertyName} is required");
+string ReadSlug(PublishedManifest Manifest, Pth SourceRoot) {
+	// Slug 顯式寫了就以它爲準（寫錯格式則大聲報錯，不靜默換默認）；
+	// 沒寫或留空時默認用發布目錄的文件夾名。
+	if (Manifest.ExtensionData.TryGetValue(Config.SlugPropertyName, out var Value)
+		&& Value.ValueKind == JsonValueKind.String
+		&& !string.IsNullOrEmpty(Value.GetString())) {
+		var Explicit = Value.GetString()!;
+		if (!IsSlug(Explicit)) {
+			throw new Exception($"invalid slug '{Explicit}'; expected lowercase kebab-case");
+		}
+		return Explicit;
 	}
-	var Slug = Value.GetString() ?? "";
-	if (!IsSlug(Slug)) {
-		throw new Exception($"invalid slug '{Slug}'; expected lowercase kebab-case");
+	var Default = BaseName(SourceRoot).Value;
+	if (!IsSlug(Default)) {
+		throw new Exception($"folder name '{Default}' cannot be used as default slug; expected lowercase kebab-case");
 	}
-	return Slug;
+	return Default;
 }
 
 bool IsSlug(string Value) {
@@ -330,13 +339,22 @@ IEnumerable<Pth> EnumerateSourceFiles(Pth SourceRoot, string Schema) {
 
 Dictionary<string, string> CreateDocumentUrls(List<PublishedDocument> Documents, string Slug) {
 	// 正文片段裡的同專案互鏈一律寫成本站正式網址，故片段被放到哪個路徑下都仍然有效。
+	// 本站正文頁只生成「站臺語言＝內容語言」的組合，且非默認站臺語言帶 /<locale>/ 前綴，
+	// 故網址要以文檔自己的語言補前綴；默認站臺語言無前綴。
 	var Result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 	foreach (var Entry in Documents) {
+		var Prefix = LocalePrefix(Entry.Lang);
 		Result[Entry.HtmlSource.Value] = Entry.DocId.Length == 0
-			? $"{Config.ArticlesUrlPrefix}/{Slug}/{Entry.Lang}/"
-			: $"{Config.ArticlesUrlPrefix}/{Slug}/{Entry.Lang}/{Entry.DocId}/";
+			? $"{Prefix}{Config.ArticlesUrlPrefix}/{Slug}/{Entry.Lang}/"
+			: $"{Prefix}{Config.ArticlesUrlPrefix}/{Slug}/{Entry.Lang}/{Entry.DocId}/";
 	}
 	return Result;
+}
+
+string LocalePrefix(string Locale) {
+	return string.Equals(Locale, Config.DefaultSiteLocale, StringComparison.OrdinalIgnoreCase)
+		? ""
+		: $"/{Locale}";
 }
 
 async Task<ArticlePage> RewriteHtml(PublishedDocument Entry, Pth BodyDestination, Pth TypDestination, string Slug, Pth SourceRoot, Pth SourceAssets, IReadOnlyDictionary<string, string> DocumentUrls, CT Ct) {
@@ -529,7 +547,7 @@ bool IsUnder(Pth Candidate, Pth Parent) {
 }
 
 sealed class ImportConfig {
-	public string ScriptFileName { get; } = "ImportMvnPublish.csx";
+	public string ScriptFileName { get; } = "ImportMvnPublish.cs";
 	public string ParentDirectoryName { get; } = "..";
 	public string PublicDirectoryName { get; } = "public";
 	public string ArticlesDirectoryName { get; } = "articles";
@@ -554,6 +572,8 @@ sealed class ImportConfig {
 	public string EmptyDocId { get; } = "";
 	// 本站的正文網址前綴；片段裡的同專案互鏈用它寫成站根相對網址。
 	public string ArticlesUrlPrefix { get; } = "/articles";
+	// 本站默認站臺語言（無網址前綴那個）；改 site.config.mjs 的預設語言時這裡要同步。
+	public string DefaultSiteLocale { get; } = "zh-Hant";
 	// 只把這幾級標題收進目錄，並在缺 id 時補錨點。
 	public string TocHeadingSelector { get; } = "h2, h3, h4";
 	// Typst HTML 靶的腳註區塊。它在 article 之外，故要搬進來。

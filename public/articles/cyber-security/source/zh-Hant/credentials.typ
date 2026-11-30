@@ -3068,8 +3068,8 @@
 		// （本篇結尾向那一篇交接，正文也引用其中的票據續期與服務帳號等條目）、
 		// 以及本篇自己的 #CredentialsTerms。
 		// 三份都定義在同目錄 terms.typ。
-		#Terms
-		#InternalAdTerms
-		#CredentialsTerms
+		#RenderTerms(Terms)
+		#RenderTerms(InternalAdTerms)
+		#RenderTerms(CredentialsTerms)
 	]
 ]

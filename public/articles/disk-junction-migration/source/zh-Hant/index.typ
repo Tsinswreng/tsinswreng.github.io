@@ -1,6 +1,43 @@
+/* 
+Setup was unable to create the directory
+"C:\Users\lenovo\AppData\Local\Programs\Niubash".
+Error 448：无法遍历路径，因为它包含不受信任的装入点。.
+
+這個錯誤不是磁碟或權限的老問題，是「目錄接合點」被當成不可信。
+
+**原因**
+
+`C:\Users\lenovo\AppData\Local\Programs` 不是真目錄，是一個 junction，指向 `E:\Users\lenovo\AppData\Local\Programs`；它的擁有者是 `Y7000P\lenovo`。同一層的 `AppData\Local` 擁有者則是 `NT AUTHORITY\SYSTEM`。
+
+Windows 的規則是：由非管理員建立的接合點算「不可信」，**提權**的進程去穿越它就會被拒，回 `ERROR_UNTRUSTED_MOUNT_POINT`（448）。這個安裝器是 Inno Setup、要管理員權限，所以它 elevates 之後一腳踩進那個 junction，連目錄都建不出來。你自己在普通終端 `dir` 那個路徑是好的，所以看着莫名其妙。
+
+順帶一提，同一個 junction 家族還有 Docker、GitHubDesktop、Google、JetBrains、npm-cache、NuGet、Unity、wsl 這些，全指向 E:。這次只是 Programs 被踩到。
+
+**三條路，任選**
+
+一、換安裝目錄，繞開這個 junction。Inno 支持 `/DIR`，用提權終端跑：
+
+    niubash-v1.4.4-win-x64-setup.exe /DIR="D:\ENV\Niubash" /SUPPRESSMSGBOXES /NORESTART
+
+winget 也可以試 `--location D:\ENV\Niubash`，但能不能透傳給這個安裝器要看它的 manifest，我沒驗。
+
+二、把 junction 換成「管理員建立」的。在**提權** cmd 裏：
+
+    rmdir C:\Users\lenovo\AppData\Local\Programs
+    mklink /J C:\Users\lenovo\AppData\Local\Programs E:\Users\lenovo\AppData\Local\Programs
+
+`rmdir` 對 junction 只刪鏈接、不動 E: 上的內容，重建後它就算可信，安裝器能過。代價是重建那一刻有程序正用這個路徑會出錯，其他依賴它的程序沒事。
+
+三、乾脆不用安裝器。便攜版解開就能跑 `niu.exe`，不碰 AppData、不碰註冊表、不碰 PATH——對「只是要測它在 dsh 沙箱裏能不能啓動」這件事來說最乾淨。缺點是便攜包 31MB，我這邊下 GitHub 很慢（鏡像大概 40 秒到幾分鐘）。
+
+我的建議是第三條，等你確認它能在沙箱裏跑起來之後，再決定要不要正式裝到 `D:\ENV\Niubash`。
+
+要我做哪一條？我現在不動手。
+ */
+
 #import "../../_Common.typ": *
 #show: _Show
-#let Img = ImgPath.with(Base: "DiskJunctionMigration")
+#let Img = Img.ImgPath.with(Base: ArticleBase("disk-junction-migration"))
 //始作于2025-07-19T20:30:18.638+08:00_W29-6
 
 #_Document("DiskJunctionMigration",

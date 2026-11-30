@@ -3,7 +3,7 @@
 // 兩個容易混的詞，本檔與 tools/build-site.mjs 一律照這個定義用：
 //   站臺語言（locale）：界面文字（導航、按鈕、頁腳、標籤）的語言。
 //   內容語言（content language）：文章正文自己的語言，來自 Mvn manifest 的 Lang，
-//     由 tools/ImportMvnPublish.csx 寫進 public/articles/catalog.json。
+//     由 tools/ImportMvnPublish.cs 寫進 public/articles/catalog.json。
 //
 // 網址規則：
 //   預設站臺語言不加前綴，其餘站臺語言一律加 /<站臺語言>/。

@@ -26,4 +26,40 @@
 			EntryPoint: "hvv-attack.typ",
 		),
 	),
+	// 生成目錄。獨立一個區塊，源那一塊不必知道它存在。
+	// 形狀沿用 GeneratedDocs：產出條目加具名生成器加自由選項包。
+	GeneratedDirs: (
+		(
+			// 生成出來的目錄，產物落在 _Publish/skill-elucidate/zh-Hans/。
+			Path: "zh-Hans",
+
+			// 生成結果的語言。同樣獨立宣告。
+			Lang: "zh-Hans",
+
+			// 用哪個生成器。加新生成方式只加名字，不改格式。
+			Generator: "OpenCC",
+
+			// 該生成器的選項包。
+			GeneratorOptions: (
+				// 來源目錄。目錄對目錄，不是文件對文件。
+				From: "zh-Hant",
+
+				// 轉換方向，t2s 是繁體轉簡體。
+				Mode: "t2s",
+
+				// 要轉換的檔，相對來源樹根，* 不跨目錄，**/ 匹配零層或多層目錄。
+				// 所以這一條同時包含頂層的 index.typ 與子目錄的
+				// tsinswreng-elucidate/Body.typ；只寫 *.typ 會漏掉後者。
+				// 構建不判斷文件格式：命中的一律當文字讀入再轉，
+				// 所以不要把 .png、.docx 這類二進位檔寫進來。
+				Include: ("**/*.typ",),
+
+				// 排除優先於 Include。沒有要排除的檔，故為 none。
+				Exclude: none,
+			),
+
+			// 生成目錄不重列 Docs：它整棵複製來源目錄，
+			// 入口清單與來源一致，含各自的 Inputs，故也不用寫 EntryPoint。
+		),
+	),
 ))<ManifestV2>

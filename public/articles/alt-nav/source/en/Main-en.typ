@@ -13,7 +13,7 @@ AltNav/en/Main-en.typ AltNav/dist
 #import "../Keyboard.typ": Keyboard_AltNav
 #show: _Show
 
-#let ImgGen = FnImgGen("AltNav/assets/")
+#let ImgGen = Img.FnImgGen(ArticleAssets("alt-nav"))
 
 #_Document("AltNav.pdf")[
 	#title[AltNav: Use Left Alt to Turn the Keyboard Center Area into Arrow Keys]
@@ -26,7 +26,7 @@ AltNav/en/Main-en.typ AltNav/dist
 	]
 
 	//#let Target = ""
-	#let Keyboard_AltNav = if Target == TargetPdf {
+	#let Keyboard_AltNav = if Target == Targets.Pdf {
 		Keyboard_AltNav
 	} else {
 		//image("./assets/Keyboard_AltNav.gen.svg")
