@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node tools/dev.mjs",
     "build:site": "node tools/build-site.mjs",
     "check:site": "node tools/check-site.mjs",
     "build": "vue-tsc --noEmit && vite build && node tools/build-site.mjs && node tools/check-site.mjs",
