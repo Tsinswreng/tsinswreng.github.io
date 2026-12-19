@@ -8,6 +8,7 @@
 #:property PublishAot=false
 
 using AngleSharp;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Tsinswreng.CsSh;
@@ -19,9 +20,13 @@ var Ct = CT.None;
 var Json = new JsonSerializerOptions {
 	PropertyNameCaseInsensitive = true,
 };
+// CsxDir() 在 file-based app 實際回傳 cwd，不是入口腳本目錄；用 CallerFilePath 自錨定，
+// 才能從站根或其他目錄執行都寫到同一個網站。
+string? EntryPath([System.Runtime.CompilerServices.CallerFilePath] string? Me = null) => Me;
+var ScriptDir = FullPath(Path.GetDirectoryName(Path.GetFullPath(EntryPath()!))!);
 
 if (args.Length != 1) {
-	await Write(Stderr, $"Usage: dotnet run {BaseName(CsxDir() / Config.ScriptFileName)} <path-to-published-manifest.json>{Environment.NewLine}", Ct);
+	await Write(Stderr, $"Usage: dotnet run {BaseName(ScriptDir / Config.ScriptFileName)} <path-to-published-manifest.json>{Environment.NewLine}", Ct);
 	return 2;
 }
 
@@ -37,7 +42,7 @@ catch (Exception Error) {
 
 async Task Import(Pth ManifestPath, CT Ct) {
 	// 從腳本位置定位網站根目錄，避免呼叫者的工作目錄改變網站輸出位置。
-	var SiteRoot = FullPath(CsxDir() / Config.ParentDirectoryName);
+	var SiteRoot = FullPath(ScriptDir / Config.ParentDirectoryName);
 	var PublicRoot = SiteRoot / Config.PublicDirectoryName;
 	var ArticlesRoot = PublicRoot / Config.ArticlesDirectoryName;
 	if (!IsFile(ManifestPath) || !string.Equals(BaseName(ManifestPath), Config.ManifestFileName, StringComparison.OrdinalIgnoreCase)) {
@@ -55,12 +60,26 @@ async Task Import(Pth ManifestPath, CT Ct) {
 		var Pages = await StageArticle(SourceRoot, Stage, Documents, Manifest.Schema, Slug, Ct);
 		await ReplaceArticle(Stage, Destination, ArticlesRoot, Ct);
 		await UpdateArticleCatalog(ArticlesRoot, Slug, Manifest.Id, Pages, Ct);
+		await SyncArticleStyle(SourceRoot, PublicRoot, Ct);
 		await Echo($"imported {Manifest.Id} -> {Path.GetRelativePath(SiteRoot, Destination)}", Ct);
 	}
 	finally {
 		// 成功移動後暫存路徑已不存在；Rm 的 rm -rf 語義會安全地忽略它。
 		await Rm(Stage, Ct);
 	}
+}
+
+async Task SyncArticleStyle(Pth SourceRoot, Pth PublicRoot, CT Ct) {
+	// 文章內容 CSS 的唯一來源在 scriptorium/Article.css；Mvn 建置時把它寫成發布目錄的 _mvn.css。
+	// 匯入文章時原樣帶進網站，網站側不再手抄一份文章樣式。
+	var Source = RequireUnder(SourceRoot / Config.ArticleStyleSourceFileName, SourceRoot);
+	if (!IsFile(Source)) {
+		throw new Exception($"published article stylesheet is required: {Source}");
+	}
+	var TargetRoot = PublicRoot / Config.SiteAssetsDirectoryName;
+	var Target = TargetRoot / Config.ArticleStyleTargetFileName;
+	await Mkdir(TargetRoot, Ct);
+	await Cp(Source, Target, new(Overwrite: true), Ct);
 }
 
 async Task<PublishedManifest> ReadManifest(Pth ManifestPath, CT Ct) {
@@ -385,6 +404,24 @@ async Task<ArticlePage> RewriteHtml(PublishedDocument Entry, Pth BodyDestination
 		Style.Remove();
 	}
 	var Article = Page.Body?.QuerySelector("article");
+	if (Article is not null) {
+		// Mvn 在 <article> 上寫的 --tswg-scrptm-* 與內嵌 <style> 是給獨立 HTML 自帶主題用的；
+		// 網站的主題由 article.css 與站點覆蓋層管理，匯入時剝掉，避免兩套顏色互相打架。
+		var InlineStyle = Article.GetAttribute("style");
+		if (!string.IsNullOrWhiteSpace(InlineStyle)) {
+			var Remaining = InlineStyle.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				.Where(Declaration => !Declaration.StartsWith(Config.ThemeVariablePrefix, StringComparison.Ordinal))
+				.ToArray();
+			if (Remaining.Length == 0) {
+				Article.RemoveAttribute("style");
+			} else {
+				Article.SetAttribute("style", string.Join("; ", Remaining));
+			}
+		}
+		foreach (var Style in Article.Children.Where(Child => Child.LocalName == "style").ToArray()) {
+			Style.Remove();
+		}
+	}
 	var Heading = Article?.QuerySelector("h1");
 	var Title = Heading?.TextContent.Trim();
 	if (string.IsNullOrWhiteSpace(Title)) {
@@ -553,6 +590,12 @@ sealed class ImportConfig {
 	public string ArticlesDirectoryName { get; } = "articles";
 	public string SourceDirectoryName { get; } = "source";
 	public string AssetsDirectoryName { get; } = "assets";
+	// 網站 public 下的共用資源目錄與文章內容 CSS 檔名。
+	public string SiteAssetsDirectoryName { get; } = "assets";
+	public string ArticleStyleSourceFileName { get; } = "_mvn.css";
+	public string ArticleStyleTargetFileName { get; } = "article.css";
+	// Mvn 寫在 <article> 行內 style 的主題變數前綴；匯入網站時剝掉。
+	public string ThemeVariablePrefix { get; } = "--tswg-scrptm-";
 	public string StagingDirectoryPrefix { get; } = ".mvn-import-";
 	public string AllFilesGlob { get; } = "*";
 	public string ManifestFileName { get; } = "manifest.json";

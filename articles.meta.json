@@ -1,28 +1,43 @@
 {
-	"_comment": "人手維護的站點側文章資料，鍵是 Mvn manifest 的 Slug。機器推不出來的欄位放這裏：date（YYYY-MM-DD，用於排序）、summary（列表頁摘要）、tags（陣列，暫未顯示）。留空即不顯示、不參與排序。摘要取自各篇自己的開頭段，不是另寫的宣傳語。",
+	"_comment": "人手維護的站點側文章資料，鍵是 Mvn manifest 的 Slug。機器推不出來的欄位放這裏：date（YYYY-MM-DD，用於排序）、summary（列表頁摘要）、tags（陣列，列表頁顯示）。留空即不顯示、不參與排序。date 的口徑統一為「首次收進本倉的日期」，即 git 首次提交 public/articles/<slug> 的那天，不編造、也不取文章內的寫作日期；同一天的多篇依標題排序。摘要取自各篇自己的開頭段，不是另寫的宣傳語。",
 	"alt-nav": {
-		"date": "",
+		"date": "2026-08-22",
 		"summary": "受 Vim 方向鍵設計啟發的 AutoHotkey 腳本：按住左 Alt，把鍵盤中心區的 JKL; 等鍵映射成方向鍵與光標跳轉。",
 		"tags": ["AutoHotkey", "鍵盤"]
 	},
 	"cyber-security": {
-		"date": "",
+		"date": "2026-09-30",
 		"summary": "紅隊在一次護網演習裏的完整作業流程：演習前手裏有甚麼、怎麼摸底、從哪裏進去、進去之後往哪站、往哪走、最後怎麼交差。同專案另有《口令與憑據》一篇。",
 		"tags": ["網絡安全", "紅隊"]
 	},
 	"disk-junction-migration": {
-		"date": "",
+		"date": "2026-09-30",
 		"summary": "把佔空間的目錄搬到別的盤，再用 mklink /J 在原位置建同名的目錄聯接，原路徑照常訪問，藉此給 C 盤騰出空間。",
 		"tags": ["Windows", "磁盤"]
 	},
+	"history": {
+		"date": "2026-11-30",
+		"summary": "從兩河流域的灌溉、稅收與成文法講起：人類如何把「誰說了算」從血緣與神意換成規則、契約與制度，逐段對照同時期的中國，一路講到中世紀。",
+		"tags": ["歷史", "世界史"]
+	},
+	"non-escape-text-block": {
+		"date": "2026-11-30",
+		"summary": "「無轉義文本塊」要求任意文本都能原樣放入、原樣取出，完全不需要轉義；只能免除部分轉義的語法不算。文章按定界符單詞可變、加長定界符、縮進三類盤點 C++、Bash、Markdown、C#、Lua、Swift、Rust、YAML 等寫法，並列出 JS/TS、Python、Go、Kotlin 這些不支持的語言。",
+		"tags": ["編程語言", "語法", "Markdown"]
+	},
 	"skill-concept-chain": {
-		"date": "",
+		"date": "2026-09-30",
 		"summary": "借 IDE 讀代碼的體驗來治術語：讓文檔裏的概念像變量一樣先定義後引用、可溯源。",
 		"tags": ["文檔", "skill"]
 	},
 	"skill-elucidate": {
-		"date": "",
+		"date": "2026-09-30",
 		"summary": "一套寫作規範，來自對真實 AI 輸出常見毛病的歸納，用來把模型輸出改寫成規範易懂的人話；涵蓋用詞表述、行文組織、舉例類比、排版。",
 		"tags": ["寫作", "skill"]
+	},
+	"niubash-as-ai-agent-shell": {
+		"date": "2026-12-15",
+		"summary": "在 Windows 上用 Niubash 代替 PowerShell 當 AI 智能體的終端：PowerShell 5.1 與 7 各自硬傷、Git Bash 的 MSYS 沙箱為甚麼走不通、為甚麼不必搬進 WSL、Niubash 是甚麼，以及四步配置。",
+		"tags": ["Windows", "shell", "AI 智能體"]
 	}
 }

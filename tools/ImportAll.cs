@@ -8,6 +8,7 @@
 #:property PublishAot=false
 
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using Tsinswreng.CsSh;
@@ -16,9 +17,12 @@ using CT = System.Threading.CancellationToken;
 
 var Config = new ImportAllConfig();
 var Ct = CT.None;
+// CsxDir() 在 file-based app 實際回傳 cwd，不是入口腳本目錄；用 CallerFilePath 自錨定。
+string? EntryPath([System.Runtime.CompilerServices.CallerFilePath] string? Me = null) => Me;
+var ScriptDir = FullPath(Path.GetDirectoryName(Path.GetFullPath(EntryPath()!))!);
 
 // 站根＝本腳本上一級；一切路徑從腳本位置錨定，不依賴 cwd。
-var SiteRoot = FullPath(CsxDir() / Config.ParentDirectoryName);
+var SiteRoot = FullPath(ScriptDir / Config.ParentDirectoryName);
 var PublishArticles = args.Length > 0
 	? FullPath(args[0])
 	: FullPath(SiteRoot / Config.MvnPublishArticlesPath);
@@ -38,7 +42,7 @@ if (Projects.Length == 0) {
 	return 2;
 }
 
-var Importer = CsxDir() / Config.ImporterFileName;
+var Importer = ScriptDir / Config.ImporterFileName;
 var Failed = 0;
 foreach (var ManifestPath in Projects) {
 	var Name = BaseName(DirName(ManifestPath)).Value;

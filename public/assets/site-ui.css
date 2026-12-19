@@ -1,0 +1,396 @@
+/* 站點界面層：主題切換鈕、跳過導覽、目錄、閱讀版面、進度條。
+   載入順序在 article.css 與 site.css 之後，是全站最後一層，故這裏的規則優先。
+   文章正文的排版本身仍然只在 article.css，本檔不抄它的任何數值。
+
+   形狀遵守本站的兩類：直角矩形，或兩端半圓的膠囊（border-radius: 999px）。 */
+
+/* ── 一、跳過導覽 ─────────────────────────────────────────── */
+
+/* 鍵盤使用者按 Tab 的第一站。平時移出視口，聚焦時滑回左上角。 */
+.skip-link {
+	position: fixed;
+	left: 0.75rem;
+	top: -4rem;
+	z-index: 60;
+	padding: 0.45rem 0.9rem;
+	border: 1px solid var(--accent);
+	border-radius: 0;
+	background: var(--bg-1);
+	color: var(--fg);
+	font-size: 0.9rem;
+	transition: top 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+	top: 0.75rem;
+}
+
+/* ── 二、主題切換鈕 ───────────────────────────────────────── */
+
+/* 一顆膠囊顯示當前模式，點一下換下一種：跟隨系統 → 淺色 → 深色 → 跟隨系統。 */
+.theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.15rem 0.55rem;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--bg-1);
+	color: var(--fg-2);
+	font: inherit;
+	font-size: 0.78rem;
+	line-height: 1.7;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.theme-toggle:hover {
+	border-color: var(--accent-dim);
+	color: var(--accent);
+}
+
+.theme-toggle .theme-glyph {
+	font-size: 0.95em;
+	line-height: 1;
+}
+
+/* ── 三、導覽在窄螢幕的安排 ───────────────────────────────── */
+
+/* 五種語言五顆膠囊在窄螢幕放不下一行；這裏改成兩行：
+   第一行品牌、工具、主題鈕，第二行導航項。語言膠囊自己不折行，
+   超出寬度時橫向捲動，故不會擠成三行或遮住導航。 */
+@media (max-width: 56rem) {
+	.site-nav-inner {
+		flex-wrap: wrap;
+		gap: 0.4rem 0.6rem;
+		/* 只收縱向內距；橫向仍是 .shell 的 1.25rem，否則兩端會貼邊。 */
+		padding-block: 0.5rem;
+	}
+
+	.nav-links {
+		order: 3;
+		flex-basis: 100%;
+		margin-inline-end: 0;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.nav-links::-webkit-scrollbar {
+		display: none;
+	}
+
+	.nav-tools {
+		margin-inline-start: auto;
+	}
+
+	/* 前進後退在觸控裝置上本來就有系統手勢，收起來騰位置。 */
+	.nav-tools .icon-button {
+		display: none;
+	}
+
+	.locale-switch {
+		flex-wrap: nowrap;
+		max-width: 12rem;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	/* 窄螢幕上膠囊不會被壓扁換行：橫向捲動而不是把字擠成三行。 */
+	.locale-switch a,
+	.nav-links a {
+		flex: 0 0 auto;
+		white-space: nowrap;
+	}
+
+	.locale-switch::-webkit-scrollbar {
+		display: none;
+	}
+
+	.site-hero {
+		padding: 2rem 0 1.25rem;
+	}
+
+	.site-hero--compact {
+		padding: 1.5rem 0 1rem;
+	}
+}
+
+/* 最窄的一檔：site.css 原有的 40rem 規則把橫向內距收成 0，
+   導航因此貼着螢幕兩邊；外殼的留白要留住，故在這裏補回。 */
+@media (max-width: 40rem) {
+	.site-nav-inner {
+		padding-inline: 1.25rem;
+	}
+}
+
+/* ── 四、首頁與清單 ───────────────────────────────────────── */
+
+/* 首屏收一收，讓第一屏能看到文章列表的頭幾條。 */
+.site-hero {
+	padding: 2.75rem 0 1.75rem;
+}
+
+.site-hero--compact {
+	padding: 1.75rem 0 1.1rem;
+}
+
+.site-main {
+	padding: 1.5rem 0 3rem;
+}
+
+.card-list {
+	gap: 0.5rem;
+}
+
+.article-item {
+	padding: 0.85rem 1.1rem;
+}
+
+.article-item h3 {
+	margin-bottom: 0.35rem;
+	font-size: 1.06rem;
+	line-height: 1.45;
+}
+
+.article-item .summary {
+	margin-top: 0.4rem;
+	font-size: 0.88rem;
+	line-height: 1.65;
+}
+
+.meta-row {
+	gap: 0.35rem;
+}
+
+.badge--tag {
+	border-color: var(--line-soft);
+	color: var(--fg-3);
+	font-size: 0.74rem;
+}
+
+.section-head .count {
+	font-variant-numeric: tabular-nums;
+}
+
+/* 「全部文章」入口：跟着區塊標題右側的計數走同一行。 */
+.section-head .head-links {
+	display: flex;
+	align-items: baseline;
+	gap: 0.75rem;
+}
+
+/* ── 五、目錄 ─────────────────────────────────────────────── */
+
+/* 整欄可折疊：summary 就是原來的標題列。 */
+details.toc {
+	padding: 0;
+	overflow: hidden;
+}
+
+@media (min-width: 64rem) {
+	details.toc {
+		position: sticky;
+		top: 4.5rem;
+		display: flex;
+		max-height: calc(100vh - 6rem);
+		flex-direction: column;
+	}
+}
+
+details.toc > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.7rem 0.9rem;
+	color: var(--fg-3);
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	cursor: pointer;
+	list-style: none;
+}
+
+details.toc > summary::-webkit-details-marker {
+	display: none;
+}
+
+/* 折疊記號：直角的小三角，不用圓角圖標。 */
+details.toc > summary::after {
+	content: "\25BE";
+	color: var(--fg-3);
+	font-size: 0.9em;
+	line-height: 1;
+	transition: transform 0.15s ease;
+}
+
+details.toc[open] > summary::after {
+	transform: rotate(180deg);
+}
+
+.toc-body {
+	padding: 0 0.9rem 0.85rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.toc-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.86rem;
+}
+
+.toc-list .toc-2 > a {
+	font-weight: 600;
+}
+
+.toc .toc-3 {
+	padding-inline-start: 0.85rem;
+}
+
+.toc .toc-4 {
+	padding-inline-start: 1.7rem;
+	font-size: 0.94em;
+}
+
+/* 四級以下收在這個小折疊裏，默認不展開，故長目錄不會把正文推遠。 */
+.toc-sub {
+	margin: 0;
+}
+
+.toc-sub > summary {
+	padding: 0.2rem 0 0.2rem 0.85rem;
+	color: var(--fg-3);
+	font-size: 0.94em;
+	line-height: 1.35;
+	list-style: none;
+	cursor: pointer;
+}
+
+.toc-sub > summary::-webkit-details-marker {
+	display: none;
+}
+
+.toc-sub > summary::after {
+	content: " \00B7\00B7\00B7";
+	letter-spacing: 0.05em;
+}
+
+.toc-sub[open] > summary::after {
+	content: "";
+}
+
+.toc-sub > .toc-list {
+	padding-inline-start: 0;
+}
+
+/* ── 六、閱讀版面 ─────────────────────────────────────────── */
+
+/* 閱讀進度：貼在視口頂端的一條細線，文章頁才有。 */
+.reading-progress {
+	position: fixed;
+	inset-inline: 0;
+	top: 0;
+	z-index: 40;
+	height: 2px;
+	background: transparent;
+	pointer-events: none;
+}
+
+.reading-progress-bar {
+	height: 100%;
+	width: 100%;
+	transform: scaleX(0);
+	transform-origin: 0 50%;
+	background: var(--accent);
+}
+
+/* 正文畫布：一篇文章的「紙面」。深淺兩個主題都保持深底，
+   因為正文顏色（含行內高亮、代碼 token）由 Mvn 的 HTML 輸出決定，
+   這一輪不改它；淺色頁面裏這塊深色紙面反而把正文與站殼分開。
+   墊上內距與行寬限制，行寬 59rem 在 16.5pt 字號下約 40 個漢字。 */
+.article-body {
+	box-sizing: border-box;
+	max-width: 59rem;
+	margin-inline: auto;
+	padding: clamp(0.9rem, 2vw, 2rem);
+	border: 1px solid var(--line-soft);
+	background: #0b0f14;
+	color: #eef3f8;
+	/* 正文區裏的原生捲軸維持深色，否則淺色主題下代碼塊的捲軸會是白條。 */
+	color-scheme: dark;
+}
+
+/* 標題樣式由 article.css 給，這裏只補本站的錨點與間距銜接。 */
+.reading-head {
+	padding-bottom: 1rem;
+	margin-bottom: 1.25rem;
+}
+
+.reading-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.reading-meta .meta-note {
+	color: var(--fg-3);
+	font-size: 0.82rem;
+}
+
+/* 版本與格式：把「這篇有哪些語言與格式」收成一塊，跟正文分開。 */
+.version-block {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.9rem;
+	padding: 0.55rem 0.75rem;
+	border: 1px solid var(--line-soft);
+	background: var(--bg-1);
+	font-size: 0.86rem;
+}
+
+.version-block .version-title {
+	color: var(--fg-3);
+	letter-spacing: 0.04em;
+}
+
+.version-block .button-row {
+	margin-top: 0;
+}
+
+.version-block .button-link {
+	padding: 0.25rem 0.6rem;
+	font-size: 0.82rem;
+}
+
+/* 觸控裝置沒有 hover，複製鈕必須一直看得見，否則點不到。 */
+@media (hover: none) {
+	.article-body .copy-button {
+		opacity: 1;
+	}
+}
+
+/* ── 七、動作偏好 ─────────────────────────────────────────── */
+
+/* 使用者要求減少動效時，全部過場與平滑捲動關掉。 */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

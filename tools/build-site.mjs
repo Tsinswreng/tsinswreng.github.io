@@ -31,6 +31,9 @@ const articlesDir = path.join(publicDir, "articles");
 
 const currentYear = new Date().getFullYear();
 
+// 首頁只放最近幾篇；其餘去「全部文章」。
+const latestCount = 6;
+
 function escapeHtml(value) {
 	return String(value).replace(/[&<>"']/g, (character) => ({
 		"&": "&amp;",
@@ -130,6 +133,15 @@ function renderNav(locale, logical) {
 		return `<a href="${logicalPath(logical, code)}" hreflang="${code}"${current}>${escapeHtml(languageName(code))}</a>`;
 	}).join("");
 
+	// 主題鈕的文案跟着界面語言走；腳本（public/assets/theme.js）從這個屬性讀，
+	// 故生成頁與 Vite 建的頁共用一套文案，不必各寫一份。
+	const themeLabels = JSON.stringify({
+		system: strings.theme.system,
+		light: strings.theme.light,
+		dark: strings.theme.dark,
+		switch: strings.themeSwitch,
+	});
+
 	return `<nav class="site-nav" aria-label="${escapeHtml(strings.uiLanguage)}">
       <div class="shell site-nav-inner">
         <a class="brand name" href="${homePath(locale)}">${escapeHtml(strings.siteName)}</a>
@@ -138,6 +150,7 @@ function renderNav(locale, logical) {
           <button class="icon-button" type="button" data-history="back" title="${escapeHtml(strings.back)}" aria-label="${escapeHtml(strings.back)}">&#9664;</button>
           <button class="icon-button" type="button" data-history="forward" title="${escapeHtml(strings.forward)}" aria-label="${escapeHtml(strings.forward)}">&#9654;</button>
           <div class="locale-switch" aria-label="${escapeHtml(strings.uiLanguage)}" lang="${locale}">${localeLinks}</div>
+          <button class="theme-toggle" type="button" data-theme-toggle data-theme-labels="${escapeHtml(themeLabels)}" title="${escapeHtml(strings.themeSwitch)}" aria-label="${escapeHtml(strings.themeSwitch)}"><span class="theme-glyph" aria-hidden="true">&#9680;</span><span class="theme-label">${escapeHtml(strings.theme.system)}</span></button>
         </div>
       </div>
     </nav>`;
@@ -189,10 +202,36 @@ function inlineScript(strings) {
             sections.forEach(function (item) {
               item.link.classList.toggle("is-active", item === current);
             });
+            // 當前節收在折疊的子目錄裏時自動展開，否則讀者看不到自己讀到哪。
+            if (current) {
+              var group = current.link.closest("details.toc-sub");
+              if (group && !group.open) { group.open = true; }
+            }
           };
           window.addEventListener("scroll", syncToc, { passive: true });
           window.addEventListener("resize", syncToc, { passive: true });
           syncToc();
+        }
+
+        // 窄螢幕預設折疊目錄：只留標題列那顆開關，正文不被長目錄推遠。
+        var tocBox = document.querySelector("details.toc");
+        if (tocBox && window.matchMedia("(max-width: 64rem)").matches) {
+          tocBox.open = false;
+        }
+
+        // 閱讀進度：貼頂細線，長文才有。
+        var progress = document.querySelector(".reading-progress-bar");
+        if (progress) {
+          var syncProgress = function () {
+            var doc = document.documentElement;
+            var span = doc.scrollHeight - window.innerHeight;
+            var ratio = span > 0 ? window.scrollY / span : 0;
+            ratio = Math.min(1, Math.max(0, ratio));
+            progress.style.transform = "scaleX(" + ratio + ")";
+          };
+          window.addEventListener("scroll", syncProgress, { passive: true });
+          window.addEventListener("resize", syncProgress, { passive: true });
+          syncProgress();
         }
 
         function copyByFallback(text, done) {
@@ -208,8 +247,8 @@ function inlineScript(strings) {
         }
 
         document.querySelectorAll(".article-body pre").forEach(function (pre) {
-          // Mvn 的 HTML 靶已經有 .mvn-code-block 外框時直接用它，否則自己包一層。
-          var host = pre.closest(".mvn-code-block");
+          // Mvn 的 HTML 靶已經有 .tswg-scrptm-code-block 外框時直接用它，否則自己包一層。
+          var host = pre.closest(".tswg-scrptm-code-block");
           if (!host) {
             host = document.createElement("div");
             host.className = "code-block";
@@ -292,14 +331,20 @@ function renderPage({ locale, contentLang, logical, navKey, title, description, 
     <meta name="author" content="${escapeHtml(strings.siteName)}">
     <link rel="canonical" href="${canonical}">${alternateLinks}
     ${social}
+    <link rel="stylesheet" href="/assets/article.css">
     <link rel="stylesheet" href="/assets/site.css">
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/site-ui.css">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='%232fd6d6'/%3E%3C/svg%3E">
     <meta name="theme-color" content="#080a0e">
+    <script src="/assets/theme.js"></script>
   </head>
   <body class="page-body">
+    <a class="skip-link" href="#main">${escapeHtml(strings.skipToContent)}</a>
     ${renderNav(locale, { ...logical, navKey })}
-    ${hero ?? ""}
-    <main class="site-main">
+    ${toTop ? `<div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar"></div></div>
+    ` : ""}${hero ?? ""}
+    <main class="site-main" id="main">
       <div class="shell">
 ${main}
       </div>
@@ -337,14 +382,18 @@ function renderArticleItem(locale, work) {
 	const strings = text(locale);
 	const first = preferredArticle(work, locale);
 	const summary = work.meta.summary ? `<p class="summary">${escapeHtml(work.meta.summary)}</p>` : "";
+	// 日期放最前：列表按日期排序，讀者第一眼要知道新舊。
 	const date = work.meta.date ? `<span class="badge badge--time">${escapeHtml(work.meta.date)}</span>` : "";
 	const languages = work.languages
 		.map((code) => `<span class="badge badge--lang">${escapeHtml(languageName(code))}</span>`)
 		.join("");
+	const tags = (work.meta.tags ?? [])
+		.map((tag) => `<span class="badge badge--tag">${escapeHtml(tag)}</span>`)
+		.join("");
 	const note = work.languages.includes(locale) ? "" : `<span class="badge">${escapeHtml(strings.onlyIn(languageName(work.languages[0])))}</span>`;
 	return `<a class="article-item" href="${readingPath(first)}">
         <h3>${escapeHtml(first.title)}</h3>
-        <div class="meta-row">${languages}${date}${note}</div>
+        <div class="meta-row">${date}${languages}${tags}${note}</div>
         ${summary}
       </a>`;
 }
@@ -357,20 +406,45 @@ function renderArticleList(locale, works) {
 	return `<div class="card-list">${works.map((work) => renderArticleItem(locale, work)).join("\n")}</div>`;
 }
 
+// 目錄只直接列到三級；四級收進所屬上級項裏的小折疊。
+// 長文（cyber-security 兩篇各 118 與 177 節）因此不會把正文推到很遠。
 function renderToc(locale, toc) {
 	const strings = text(locale);
-	if (!toc || toc.length === 0) {
+	const entries = (toc ?? []).filter((entry) => entry.level >= 2 && entry.level <= 4);
+	if (entries.length === 0) {
 		return "";
 	}
-	const items = toc
-		.map((entry) => `<li class="toc-${entry.level}"><a href="#${escapeHtml(entry.id)}">${escapeHtml(entry.text)}</a></li>`)
-		.join("\n");
-	return `        <aside class="toc">
-          <h2>${escapeHtml(strings.toc)}</h2>
-          <ol>
+	const rows = [];
+	let parent = null;
+	for (const entry of entries) {
+		if (entry.level <= 3 || parent === null) {
+			parent = { entry, children: [] };
+			rows.push(parent);
+		}
+		else {
+			parent.children.push(entry);
+		}
+	}
+	const items = rows.map((row) => {
+		const link = `<a href="#${escapeHtml(row.entry.id)}">${escapeHtml(row.entry.text)}</a>`;
+		if (row.children.length === 0) {
+			return `<li class="toc-${row.entry.level}">${link}</li>`;
+		}
+		const deeper = row.children
+			.map((entry) => `<li class="toc-${entry.level}"><a href="#${escapeHtml(entry.id)}">${escapeHtml(entry.text)}</a></li>`)
+			.join("\n");
+		return `<li class="toc-${row.entry.level}">${link}<details class="toc-sub"><summary>${escapeHtml(strings.tocMore)}</summary><ol class="toc-list">
+${deeper}
+            </ol></details></li>`;
+	}).join("\n");
+	return `        <details class="toc" open>
+          <summary><span class="toc-title">${escapeHtml(strings.toc)}</span></summary>
+          <div class="toc-body">
+            <ol class="toc-list">
 ${items}
-          </ol>
-        </aside>`;
+            </ol>
+          </div>
+        </details>`;
 }
 
 // ── 主流程 ──────────────────────────────────────────────────
@@ -447,10 +521,18 @@ for (const locale of localeOrder) {
 		main: `        <section class="section">
           <div class="section-head">
             <h2>${escapeHtml(strings.latestArticles)}</h2>
-            <span class="count">${escapeHtml(strings.articleCount(works.length))}</span>
+            <span class="head-links">
+              <span class="count">${escapeHtml(strings.articleCount(works.length))}</span>
+              <a class="secondary-link" href="${listPath(locale)}">${escapeHtml(strings.allArticles)}</a>
+            </span>
           </div>
-          ${renderArticleList(locale, works)}
-        </section>`,
+          ${renderArticleList(locale, works.slice(0, latestCount))}
+        </section>
+${works.length > latestCount
+			? `        <div class="button-row">
+          <a class="button-link" href="${listPath(locale)}">${escapeHtml(strings.allArticles)}</a>
+        </div>`
+			: ""}`,
 		alternates: alternatesFor({ kind: "home" }),
 	}));
 
@@ -557,14 +639,18 @@ ${renderToc(locale, article.toc)}
           <article class="reading">
             <header class="reading-head">
               <h1>${escapeHtml(article.title)}</h1>
-              <div class="meta-row">
-                <span class="badge badge--lang">${escapeHtml(strings.contentLanguage)}：${escapeHtml(languageName(locale))}</span>
-                <span class="badge">${escapeHtml(strings.uiLanguage)}：${escapeHtml(languageName(locale))}</span>
-                <a class="badge" href="${workPath(locale, article.slug)}">${escapeHtml(strings.entryTitle)}</a>
+              <div class="reading-meta">
+                <span class="badge badge--lang">${escapeHtml(languageName(locale))}</span>
+                ${work?.meta.date ? `<span class="badge badge--time">${escapeHtml(work.meta.date)}</span>` : ""}
+                ${sameLanguage.length > 1 ? `<span class="meta-note">/${escapeHtml(article.doc)}/</span>` : ""}
               </div>
-              <div class="button-row">
-                ${pdf}
-                ${source}
+              <div class="version-block">
+                <span class="version-title">${escapeHtml(strings.entryTitle)}</span>
+                <div class="button-row">
+                  <a class="button-link" href="${workPath(locale, article.slug)}">${escapeHtml(strings.entryLink)}</a>
+                  ${pdf}
+                  ${source}
+                </div>
               </div>
             </header>
             <div class="article-body">

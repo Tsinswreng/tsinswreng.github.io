@@ -1,0 +1,71 @@
+/* 站點配色：深色與淺色兩套，默認跟隨系統，可手動指定。
+   載入順序固定在 public/assets/site.css 之後，故這裏的值覆蓋站殼的深色預設；
+   文章正文的基礎樣式仍然只在 article.css（scriptorium/Article.css 的發布副本）。
+
+   為甚麼沒有寫一份 prefers-color-scheme 的媒體查詢：
+   顏色一律寫成 light-dark(淺色值, 深色值)，它按元素實際使用的 color-scheme 取捨；
+   根元素的 color-scheme 是 light dark 時就等於「跟隨系統」，
+   指定淺色／深色時只改 color-scheme，值不必再抄一遍。
+   故「跟隨系統」的即時更新由瀏覽器自己完成，主題腳本只負責記住選擇與更新
+   meta[name=theme-color]。@supports 是給不認識 light-dark() 的舊瀏覽器的退路：
+   整段不生效，直接留在 site.css 的深色預設上，不會出現半套配色。 */
+
+@supports (color: light-dark(#000, #fff)) {
+	:root {
+		--bg: light-dark(#f6f3ec, #080a0e);
+		--bg-1: light-dark(#fffdf8, #10151c);
+		--bg-2: light-dark(#ece7db, #1a222c);
+		--line: light-dark(#c2b9a7, #384555);
+		--line-soft: light-dark(#dcd4c5, #242e3a);
+		--fg: light-dark(#1a1814, #f4f8fc);
+		--fg-2: light-dark(#3a352c, #dae2ec);
+		--fg-3: light-dark(#655d4f, #b3bfce);
+		/* 淺色的青色要壓深：原本提亮的 #3ee0e0 放在淺底上對比不足（約 1.6:1）。
+		   這一組對 --bg 的實測對比：fg 16.0、fg-2 11.0、fg-3 5.9、accent 5.8。 */
+		--accent: light-dark(#0a6a6a, #3ee0e0);
+		--accent-dim: light-dark(#12807f, #2aa8a8);
+		--accent-soft: light-dark(rgb(10 106 106 / 10%), rgb(62 224 224 / 14%));
+
+		/* 跟隨系統：原生捲軸與表單控制項也一起跟。 */
+		color-scheme: light dark;
+	}
+
+	/* 手動指定只在 color-scheme 上做文章，light-dark() 便全部跟着換。 */
+	:root[data-theme="light"] {
+		color-scheme: light;
+	}
+
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+	}
+
+	/* 站殼裏少數寫死顏色、沒走自訂屬性的地方，在這裏補成兩套。 */
+	.site-nav {
+		background: light-dark(rgb(246 243 236 / 88%), rgb(8 10 14 / 82%));
+	}
+
+	.site-hero {
+		background: radial-gradient(
+			60rem 20rem at 20% -6rem,
+			light-dark(rgb(10 106 106 / 8%), rgb(62 224 224 / 9%)),
+			transparent 70%
+		);
+	}
+
+	/* 收窄頁首原本不要漸變；上面那條與它同特異度且更晚，故要在這裏還原。 */
+	.site-hero--compact {
+		background: none;
+	}
+
+	.pdf-canvas-area {
+		background: light-dark(#ded9cc, #05070a);
+	}
+
+	.pdf-canvas {
+		box-shadow: 0 8px 24px light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 55%));
+	}
+
+	.pdf-error {
+		color: light-dark(#8f1d1d, #fecaca);
+	}
+}

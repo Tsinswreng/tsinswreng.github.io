@@ -1,0 +1,308 @@
+/* Mvn 發布頁的「文章內容」樣式。源檔在本目錄，Mvn.csx 讀入後寫成發布目錄的 _mvn.css；
+   獨立 HTML 專用的 html/body 外殼在 ArticleShell.css，寫成 _mvn-shell.css。
+   網站側的 article.css 是匯入流程從 _mvn.css 原樣帶過去的，不再手抄文章樣式；
+   網站自己的差異覆蓋留在 site.css / 其他站點樣式檔。
+   換算基準：--tswg-scrptm-em 就是 PDF 靶的 1em = _Common.typ 的 1.5em × 11pt = 16.5pt。 */
+
+:root {
+	--tswg-scrptm-em: 16.5pt;
+	/* set par(leading: 1em) 的實測行距 28.5pt ÷ 16.5pt。 */
+	--tswg-scrptm-line-height: 1.727;
+	/* 塊級／行內代碼的字號：實測 13.2pt = 正文的 0.8em。
+	   _Common.typ 寫的 size: RawTextSize（1em）錨在 Typst 內建 raw 的 0.8em 上，
+	   是空操作，故實測仍是 0.8em。語言標籤的 0.8em 也錨在這個尺寸上，
+	   實測 10.56pt，故下面再乘一次 0.8。 */
+	--tswg-scrptm-code-em: calc(0.8 * var(--tswg-scrptm-em));
+	/* 代碼塊內部行距：實測 21.75pt ÷ 13.2pt。 */
+	--tswg-scrptm-code-line-height: 1.648;
+	/* Typst 的行框高度只等於字體本身的 ascent+descent（實測 ≈ 0.74em），
+	   行距是加在行與行之間；CSS 的行框高度等於 line-height，行距被平分到上下。
+	   塊狀元素要與 PDF 一樣緊，內距就得扣掉多出來的半行距。 */
+	--tswg-scrptm-line-box: 0.74;
+	--tswg-scrptm-line-slack: calc((var(--tswg-scrptm-line-height) - var(--tswg-scrptm-line-box)) * var(--tswg-scrptm-em) / 2);
+	--tswg-scrptm-code-line-slack: calc((var(--tswg-scrptm-code-line-height) - var(--tswg-scrptm-line-box)) * var(--tswg-scrptm-code-em) / 2);
+}
+
+/* 所有內容規則都收在文章根類下；網站載入這支不會影響站殼。 */
+.tswg-scrptm-article {
+	box-sizing: border-box;
+	color: #fff; /* ColorFore；網站側正文也是深色畫布 */
+	font-family: "Noto Serif SC", "Times New Roman", serif;
+	font-size: var(--tswg-scrptm-em);
+	line-height: var(--tswg-scrptm-line-height);
+}
+
+.tswg-scrptm-article strong {
+	color: #00ffff; /* ColorStrong；PDF 另有假粗描邊，HTML 用真粗體 */
+}
+
+.tswg-scrptm-article h1,
+.tswg-scrptm-article h2,
+.tswg-scrptm-article h3,
+.tswg-scrptm-article h4,
+.tswg-scrptm-article h5,
+.tswg-scrptm-article h6 {
+	/* Typst 的 SpacingHeadingAbove/Below 是 1.5em，但那 1.5em 含了一條行距；
+	   CSS 的 line-height 已經含行距，故這裡只留 0.5em。以下同理。 */
+	margin: calc(0.5 * var(--tswg-scrptm-em)) 0;
+	font-weight: 700;
+}
+
+/* 一級標題（HTML 的 h1 留給題名）。PDF 居中。
+   字號：_Common.typ 的 set text(size: 1em) 之 em 錨在 Typst 內建標題字號上，
+   故一、二級實際渲染成 1.4em／1.2em，不是正文大小。 */
+.tswg-scrptm-article h2 {
+	font-size: 1.4em;
+	text-align: center;
+}
+
+.tswg-scrptm-article h3 {
+	font-size: 1.2em;
+}
+
+.tswg-scrptm-article h4,
+.tswg-scrptm-article h5,
+.tswg-scrptm-article h6 {
+	font-size: 1em;
+}
+
+/* 題名（#title）。PDF 居中、下方 1pt #00aaaa 短線，線長等於文字寬。
+   網站那套由匯入器把題名搬去 hero，故只有本檔需要這條。 */
+.tswg-scrptm-article h1 {
+	width: fit-content;
+	/* Typst 的 SpacingTitleAbove/Below 是 1em，減掉行距後為 0；
+	   上方留白由獨立頁外殼的 body padding（對齊 PDF 頁邊距）提供。 */
+	margin: 0 auto;
+	padding-bottom: calc(0.35 * var(--tswg-scrptm-em)); /* show title 的 box inset */
+	border-bottom: 1pt solid #00aaaa; /* ColorVertBarSize + ColorTitleUnderbar */
+	font-size: 1.7em; /* Typst 內建 title 字號 */
+	text-align: center;
+}
+
+/* 標題編號：_Common.typ 在 HTML 靶輸出的 span。
+   HTML 導出會丟掉 text(fill:)，故顏色只能落在 CSS 上。 */
+.tswg-scrptm-article .tswg-scrptm-heading-num {
+	color: #e6e6e6; /* ColorHeadingNum = luma(230) */
+}
+
+.tswg-scrptm-article .tswg-scrptm-heading-bar {
+	color: #00aaaa; /* ColorVertBar */
+	font-size: 1.2em; /* 與 PDF 靶的 size: 1.2em 同一相對關係 */
+}
+
+.tswg-scrptm-article p {
+	margin: calc(1.5 * var(--tswg-scrptm-em)) 0; /* ParSpacing 2.5em 減一條行距（1em） */
+}
+
+/* 首行縮進：PDF 靶由 _Show 的 set par(first-line-indent) 全局提供，
+   HTML 導出不翻譯該屬性，故由 text-indent 補回（兩靶同為 2em）。
+   只給 article 的直接子段落：列表項、表格單元格、引用塊在 PDF 也不縮排。 */
+.tswg-scrptm-article > p {
+	text-indent: calc(2 * var(--tswg-scrptm-em));
+}
+
+/* NoIndent()：退回「不縮進」的舊寫法。HTML 靶輸出 <p class="tswg-scrptm-no-indent">，
+   這條把它壓回 0；PDF 靶由函數直接造 first-line-indent: 0pt 的段落。 */
+.tswg-scrptm-article > p.tswg-scrptm-no-indent {
+	text-indent: 0;
+}
+
+.tswg-scrptm-article a {
+	color: #00cccc; /* ColorLinkText；下劃線沿用瀏覽器默認，對齊 PDF 的 U() */
+}
+
+.tswg-scrptm-article ul,
+.tswg-scrptm-article ol {
+	margin: calc(0.2 * var(--tswg-scrptm-em)) 0; /* Typst 塊默認間距 1.2em 減一條行距 */
+	/* 列表項改爲「首行縮進、續行頂格」（_Common.typ 重造 list.item/enum.item）：
+	   縮進不再由列表整體 padding 提供，改由 li 的 text-indent 提供；
+	   marker 收進首行內，跟着 text-indent 縮進。 */
+	padding-inline-start: 0;
+	list-style-position: inside;
+}
+
+.tswg-scrptm-article li {
+	text-indent: calc(2 * var(--tswg-scrptm-em)); /* ListIndent/EnumIndent = CustomPIndent */
+}
+
+/* 項內含塊級元素時，Typst 會把項內容導成 <p>。
+   <p> 是塊級，marker 會被擠到單獨一行、文字另起一行，
+   於是同層級的 · 落在不同位置。把首個 <p> 改成行內，
+   marker 與項首文字回到同一行，縮進仍由 li 的 text-indent 承擔。 */
+.tswg-scrptm-article li > p:first-child {
+	display: inline;
+}
+
+/* 嵌套層級：首行縮進逐級加深（PDF 靶是 D×ListIndent），續行仍頂格。 */
+.tswg-scrptm-article li li {
+	text-indent: calc(4 * var(--tswg-scrptm-em));
+}
+
+.tswg-scrptm-article li li li {
+	text-indent: calc(6 * var(--tswg-scrptm-em));
+}
+
+.tswg-scrptm-article li::marker {
+	color: #e6e6e6; /* ColorListNum */
+}
+
+.tswg-scrptm-article figure {
+	margin: calc(0.2 * var(--tswg-scrptm-em)) 0; /* Typst 塊默認間距 1.2em 減一條行距 */
+	text-align: center; /* PDF 是居中對齊 */
+}
+
+.tswg-scrptm-article figcaption {
+	margin-top: calc(0.5 * var(--tswg-scrptm-em));
+	font-size: 0.9em; /* FigureCaptionTextSize */
+	color: #d7d7d7; /* FigureCaptionTextColor = luma(215) */
+}
+
+/* 表格 figure 的 caption 在表上方（_Common.typ 對 kind: table 設 figure.caption(position: top)）。
+   DOM 順序已把 figcaption 放在 table 前；這裏只把那 0.5em 間距從 caption 上方
+   挪到 caption 與表之間。 */
+.tswg-scrptm-article figcaption.tswg-scrptm-table-caption {
+	margin-top: 0;
+	margin-bottom: calc(0.5 * var(--tswg-scrptm-em));
+}
+
+.tswg-scrptm-article img {
+	max-width: 100%;
+	height: auto;
+}
+
+.tswg-scrptm-article table {
+	border-collapse: collapse;
+}
+
+.tswg-scrptm-article th,
+.tswg-scrptm-article td {
+	border: 1px solid #fff; /* set table(stroke: ColorFore) */
+	padding: 0.25em 0.5em;
+}
+
+/* 多行代碼塊。_Common.typ 的 HTML 靶輸出 div.tswg-scrptm-code-block，不帶行內樣式；
+   PDF 靶的底色 ColorCodeBack、1pt ColorCodeBorder、內距 0.75em（錨在代碼字號上）、無圓角。 */
+.tswg-scrptm-article .tswg-scrptm-code-block {
+	position: relative; /* 語言標籤絕對定位到框外，需要定位包含塊 */
+	margin: calc(0.2 * var(--tswg-scrptm-em)) 0; /* Typst 塊默認間距 1.2em 減一條行距 */
+	padding: calc(0.75 * var(--tswg-scrptm-code-em) - var(--tswg-scrptm-code-line-slack)) calc(0.75 * var(--tswg-scrptm-code-em));
+	/* 字號落在塊上，塊內的行框（含 pre 的 strut）才都是代碼的行高。 */
+	font-size: var(--tswg-scrptm-code-em);
+	background: #002020;
+	border: 1pt solid #006060;
+}
+
+.tswg-scrptm-article pre {
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	overflow-x: auto;
+}
+
+.tswg-scrptm-article code {
+	font-family: Consolas, "Noto Serif SC", monospace;
+	font-size: var(--tswg-scrptm-code-em); /* 與 PDF 靶同大：正文的 0.8em */
+	color: #fff;
+	background: #004040; /* ColorInlineCodeBack */
+	padding: 0 calc(0.4 * var(--tswg-scrptm-code-em)); /* RawInset；縱向在 PDF 用 outset，不佔行高 */
+}
+
+/* 塊級代碼的普通文本：剝掉行內 chip 樣式，行距改用代碼塊自己的。 */
+.tswg-scrptm-article .tswg-scrptm-code-block code {
+	padding: 0;
+	background: none;
+	color: #fff;
+	line-height: var(--tswg-scrptm-code-line-height);
+}
+
+/* 語言標籤：與 PDF 同款——框外右上角、框的上邊之上、右對齊、緊貼框緣。
+   這裡讀 code 的 data-lang 屬性生成，故未重建的舊頁面（帶本 class 包裝 div 的）也會有標籤。
+   絕對定位不佔文檔流，框上方的空間由下一條 :has 規則的 margin-top 騰出；
+   pre 的 overflow-x 不會裁到它：其包含塊（本 div）在 pre 之外。 */
+.tswg-scrptm-article .tswg-scrptm-code-block code[data-lang]::before {
+	content: attr(data-lang);
+	position: absolute;
+	right: 0;
+	/* 100% 把標籤底邊擡到框的上邊（padding box 頂）之上、再留縫；
+	   PDF 靶 block(below: 0.3em) 同值，em 錨在代碼字號上。 */
+	bottom: calc(100% + 0.3 * var(--tswg-scrptm-code-em));
+	font-size: calc(0.8 * var(--tswg-scrptm-code-em)); /* CodeLangLabelTextSize，實測 10.56pt */
+	line-height: var(--tswg-scrptm-line-box);
+	color: #00cccc; /* ColorCodeLangLabel */
+}
+
+/* 有語言標籤的塊：把標籤行高與縫隙計進 margin-top，免得標籤壓到上文。
+   不支援 :has 的舊瀏覽器只退化爲標籤稍稍侵入上一行的行距餘量。 */
+.tswg-scrptm-article .tswg-scrptm-code-block:has(code[data-lang]) {
+	margin-top: calc(
+		0.2 * var(--tswg-scrptm-em) /* 原有：框與上文的間距 */
+		+ 0.8 * var(--tswg-scrptm-line-box) * var(--tswg-scrptm-code-em) /* 標籤一行 */
+		+ 0.3 * var(--tswg-scrptm-code-em) /* 標籤與框邊的縫，同 ::before 的 bottom */
+	);
+}
+
+/* 引用塊。_Common.typ 的 HTML 靶輸出 div.tswg-scrptm-quote；
+   PDF 只有左側 3pt ColorQuoteLeftBorder，其餘三邊無框。 */
+.tswg-scrptm-article .tswg-scrptm-quote {
+	margin: 0; /* SpacingQuote 1em 等於一條行距，減完為 0 */
+	padding: calc(0.75 * var(--tswg-scrptm-em) - var(--tswg-scrptm-line-slack)) calc(0.75 * var(--tswg-scrptm-em))
+		calc(0.75 * var(--tswg-scrptm-em) - var(--tswg-scrptm-line-slack)) calc(1 * var(--tswg-scrptm-em)); /* inset: (left: 1em, rest: 0.75em) */
+	background: #002020; /* ColorQuoteBack */
+	border-left: 3pt solid #008888;
+}
+
+/* Typst 會丟掉塊首尾的 weak 間距，HTML 靠這兩條對齊。 */
+.tswg-scrptm-article .tswg-scrptm-quote > :first-child {
+	margin-top: 0;
+}
+
+.tswg-scrptm-article .tswg-scrptm-quote > :last-child {
+	margin-bottom: 0;
+}
+
+/* ── 概念鏈詞條（僅 CyberSecurity/hvv-attack.typ 在用）──
+   Typst 側見 hvv-attack.typ 的 MkR 與 show ref。
+   詞條名走 #H（標題），編號、豎線、字號由全局標題規則給出：
+   h3 的字號、.tswg-scrptm-heading-num 與 .tswg-scrptm-heading-bar 的顏色，與 PDF 靶同一套。
+   這段只負責 PDF 用 block(...) 畫、而 HTML 導出會丟掉的那些：
+   左豎線 #008888（ColorQuoteLeftBorder）、內距、塊間距。
+   引用鏈接的顏色由 Typst 的行內樣式帶出（#00cccc，ColorRefText）。
+   這段是文章局部樣式，抽取複用時整段搬走即可。 */
+
+/* 詞條塊：PDF 是 block(inset: (left: 1em, rest: 0.2em),
+   above/below: 1.1em, stroke: (left: 3pt + ColorTermBar))。 */
+.tswg-scrptm-article .tswg-scrptm-term {
+	margin: calc(1.1 * var(--tswg-scrptm-em) - var(--tswg-scrptm-line-slack)) 0;
+	padding: 0.2em calc(0.2 * var(--tswg-scrptm-em)) 0.2em calc(1 * var(--tswg-scrptm-em));
+	border-left: 3pt solid #008888;
+}
+
+/* 詞條內首尾段不留邊距，與 .tswg-scrptm-quote 同理。 */
+.tswg-scrptm-article .tswg-scrptm-term > :first-child {
+	margin-top: 0;
+}
+
+.tswg-scrptm-article .tswg-scrptm-term > :last-child {
+	margin-bottom: 0;
+}
+
+/* 詞條詳解裏的段落走的是 P()，P() 的首行縮排是 h(2em)，
+   HTML 導出同樣丟掉 h，故要在這裏補回（與 .tswg-scrptm-article > p 同因）。
+   詞條名是標題，不走 P()。 */
+.tswg-scrptm-article .tswg-scrptm-term > p {
+	text-indent: calc(2 * var(--tswg-scrptm-em));
+}
+
+/* 正文裏的概念引用：PDF 是下劃線的青色鏈接；
+   HTML 把下劃線壓平一階，加粗一點。
+   內層 span 帶 Typst 輸出的行內 text-decoration: underline，故要覆蓋它。 */
+.tswg-scrptm-article .tswg-scrptm-term-ref,
+.tswg-scrptm-article .tswg-scrptm-term-ref span {
+	text-decoration: none;
+}
+
+.tswg-scrptm-article .tswg-scrptm-term-ref a,
+.tswg-scrptm-article .tswg-scrptm-term-ref span {
+	font-weight: 700;
+}

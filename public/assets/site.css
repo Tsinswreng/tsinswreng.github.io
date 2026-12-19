@@ -1,8 +1,7 @@
-/* 本站唯一樣式檔。所有頁面（生成的靜態頁與 Vite 建置的互動頁）都只引用這一份。
-   分兩大段：
-     一、站殼：導航、頁首、卡片、清單、閱讀版面、頁腳。這一段是本站自己的設計。
-     二、文章正文：作用域限於 .article-body，數值以 Mvn 的 _Mvn/Article.css 為準，
-         兩邊必須逐條對應，改一邊要改另一邊（源頭是 _Mvn/_Common.typ 的 PDF 靶）。
+/* 本站站殼樣式與文章正文的站點差異覆蓋。
+   文章正文的基礎樣式不寫在這裏：唯一來源是 tsinswreng-scriptorium/Article.css，
+   經 Mvn 發布成 _mvn.css，再由 tools/ImportMvnPublish.cs 匯入時複製成
+   public/assets/article.css，並在 site.css 之前載入。
    兩個容易混的詞：
      站臺語言 = 界面文字的語言；內容語言 = 文章正文自己的語言。 */
 
@@ -542,71 +541,25 @@ a {
 	color: var(--accent);
 }
 
-/* ── 二、文章正文（與 _Mvn/Article.css 同步） ────────────────
-   文章樣式來源是 Mvn 的 _Mvn/_Common.typ（PDF 靶實測），_Mvn/Article.css 是 HTML 靶的同一套值。
-   改一邊必須改另一邊。--mvn-em 就是 PDF 靶的 1em = 1.5em × 11pt = 16.5pt。 */
+/* ── 二、文章正文的站點差異覆蓋 ──────────────────────────────
+   文章基礎樣式唯一來源是 scriptorium/Article.css，經 Mvn 發布成 _mvn.css，
+   再由 tools/ImportMvnPublish.cs 在匯入時複製成 public/assets/article.css。
+   這裡只放網站才有的東西：標題錨點、腳註、複製按鈕、閱讀版面。
+   不要在這裡抄 Article.css 的值；文章樣式要改請改 scriptorium/Article.css。 */
 
 .article-body {
 	overflow-x: auto;
 	padding: 0;
 	background: transparent;
-	/* 正文前景色對齊 _Mvn/Article.css 的 ColorFore，不用站殼那支略暗的 --fg。 */
-	color: #fff;
-	font-family: var(--serif-font);
-	font-size: var(--mvn-em);
-	line-height: var(--mvn-line-height);
-	--mvn-em: 16.5pt;
-	--mvn-line-height: 1.727;
-	--mvn-code-em: calc(0.8 * var(--mvn-em));
-	--mvn-code-line-height: 1.648;
-	--mvn-line-box: 0.74;
-	--mvn-line-slack: calc((var(--mvn-line-height) - var(--mvn-line-box)) * var(--mvn-em) / 2);
-	--mvn-code-line-slack: calc((var(--mvn-code-line-height) - var(--mvn-line-box)) * var(--mvn-code-em) / 2);
 }
 
 .article-body > :first-child {
 	margin-top: 0;
 }
 
-.article-body a {
-	color: #00cccc;
-}
-
-.article-body strong {
-	color: #00ffff;
-}
-
-.article-body img {
-	max-width: 100%;
-	height: auto;
-}
-
-/* 下列 margin 都已減去一條行距：Typst 的間距含行距，CSS 的 line-height 也含，
-   兩邊都寫原值就會多出一份。 */
-.article-body h1,
-.article-body h2,
-.article-body h3,
-.article-body h4,
-.article-body h5,
-.article-body h6 {
-	margin: calc(0.5 * var(--mvn-em)) 0;
-	font-weight: 700;
-}
-
-/* 匯入器把題名搬去頁首，文章內不出現 h1；一級標題是 h2（PDF 居中）。 */
-.article-body h2 {
-	font-size: 1.4em;
-	text-align: center;
-}
-
-.article-body h3 {
-	font-size: 1.2em;
-}
-
-.article-body h4,
-.article-body h5,
-.article-body h6 {
-	font-size: 1em;
+/* 網站允許長行內代碼換行，避免窄螢幕橫向溢出；這是站點版面差異。 */
+.article-body code {
+	overflow-wrap: anywhere;
 }
 
 /* 目錄跳過來時標題不要被黏頂的導航蓋住。 */
@@ -614,153 +567,7 @@ a {
 	scroll-margin-top: 5rem;
 }
 
-/* 標題編號「N |」的上色 span 由 _Common.typ 在 HTML 靶輸出。 */
-.article-body .mvn-heading-num {
-	color: #e6e6e6;
-}
-
-.article-body .mvn-heading-bar {
-	color: #00aaaa;
-	font-size: 1.2em;
-}
-
-.article-body p {
-	margin: calc(1.5 * var(--mvn-em)) 0;
-}
-
-.article-body .mvn-article > p {
-	text-indent: calc(2 * var(--mvn-em));
-}
-
-.article-body ul,
-.article-body ol {
-	margin: calc(0.2 * var(--mvn-em)) 0;
-	padding-inline-start: calc(1.5 * var(--mvn-em));
-}
-
-.article-body li::marker {
-	color: #e6e6e6;
-}
-
-.article-body figure {
-	margin: calc(0.2 * var(--mvn-em)) 0;
-	text-align: center;
-}
-
-.article-body figcaption {
-	margin-top: calc(0.5 * var(--mvn-em));
-	color: #d7d7d7;
-	font-size: 0.9em;
-}
-
-.article-body table {
-	border-collapse: collapse;
-}
-
-.article-body th,
-.article-body td {
-	padding: 0.25em 0.5em;
-	border: 1px solid #fff;
-}
-
-/* 代碼字號實測是正文的 0.8em（13.2pt）；--mvn-code-em 即它。
-   語言標籤的 0.8em 也錨在代碼字號上（實測 10.56pt），故再乘一次。
-   --mvn-line-slack 是 CSS 行框比 Typst 行框多出的半行距，塊狀元素的內距要扣掉。 */
-.article-body .mvn-code-block {
-	margin: calc(0.2 * var(--mvn-em)) 0;
-	padding: calc(0.75 * var(--mvn-code-em) - var(--mvn-code-line-slack)) calc(0.75 * var(--mvn-code-em));
-	border: 1pt solid #006060;
-	background: #002020;
-	font-size: var(--mvn-code-em);
-}
-
-.article-body pre {
-	overflow-x: auto;
-	margin: 0;
-	padding: 0;
-	border: none;
-	background: none;
-	color: #fff;
-}
-
-.article-body code {
-	overflow-wrap: anywhere;
-	font-family: var(--mono-font);
-	font-size: var(--mvn-code-em);
-}
-
-.article-body :not(pre) > code {
-	padding: 0 calc(0.4 * var(--mvn-code-em));
-	border-radius: 0;
-	background: #004040;
-	color: #fff;
-}
-
-.article-body .mvn-code-block code {
-	padding: 0;
-	background: none;
-	color: #fff;
-	line-height: var(--mvn-code-line-height);
-}
-
-/* 語言標籤：讀 code 的 data-lang，故未重建的舊頁面也會有標籤。 */
-.article-body code[data-lang]::before {
-	display: block;
-	padding-bottom: calc(0.4 * var(--mvn-code-em));
-	color: #00cccc;
-	font-size: calc(0.8 * var(--mvn-code-em));
-	line-height: var(--mvn-line-box);
-	text-align: right;
-	content: attr(data-lang);
-}
-
-/* 引用塊：_Common.typ 的 HTML 靶輸出 blockquote.mvn-quote（2026-09-30 前是 div），PDF 只有左側 3pt 粗線。 */
-.article-body .mvn-quote {
-	margin: 0;
-	padding: calc(0.75 * var(--mvn-em) - var(--mvn-line-slack)) calc(0.75 * var(--mvn-em)) calc(0.75 * var(--mvn-em) - var(--mvn-line-slack)) calc(1 * var(--mvn-em));
-	border-left: 3pt solid #008888;
-	background: #002020;
-}
-
-.article-body .mvn-quote > :first-child {
-	margin-top: 0;
-}
-
-.article-body .mvn-quote > :last-child {
-	margin-bottom: 0;
-}
-
-/* 概念鏈詞條。Typst 側見 hvv-attack.typ 的 MkTerm 與 _Common.typ 的 show ref。
-   詞條名走 #H，編號與豎線由全局標題規則給出；這段只補 HTML 導出會丟掉的部分。 */
-.article-body .mvn-term {
-	margin: calc(1.1 * var(--mvn-em) - var(--mvn-line-slack)) 0;
-	padding: 0.2em calc(0.2 * var(--mvn-em)) 0.2em calc(1 * var(--mvn-em));
-	border-left: 3pt solid #008888;
-}
-
-.article-body .mvn-term > :first-child {
-	margin-top: 0;
-}
-
-.article-body .mvn-term > :last-child {
-	margin-bottom: 0;
-}
-
-.article-body .mvn-term > p {
-	text-indent: calc(2 * var(--mvn-em));
-}
-
-.article-body .mvn-term-ref,
-.article-body .mvn-term-ref span {
-	text-decoration: none;
-}
-
-.article-body .mvn-term-ref a,
-.article-body .mvn-term-ref span {
-	font-weight: 700;
-}
-
-/* 以下三項是本站加上去的，不在 _Mvn/Article.css 的同步範圍內：
+/* 以下幾項是本站加上去的，不在 scriptorium/Article.css 的範圍內：
    標題錨點由匯入器寫進正文片段，複製按鈕由頁面腳本加上（沒有 JS 時不存在），
    腳註樣式 Mvn 兩靶都沒有（PDF 靠 Typst 排在頁腳、HTML 靶根本不排），故由本站補。 */
 .article-body :is(h1, h2, h3, h4, h5, h6) {
@@ -775,10 +582,10 @@ a {
 }
 
 .article-body [role="doc-endnotes"] {
-	margin-top: calc(1.6 * var(--mvn-em));
-	padding-top: calc(0.7 * var(--mvn-em));
+	margin-top: calc(1.6 * var(--tswg-scrptm-em));
+	padding-top: calc(0.7 * var(--tswg-scrptm-em));
 	border-top: 1pt solid #006060;
-	font-size: calc(0.85 * var(--mvn-em));
+	font-size: calc(0.85 * var(--tswg-scrptm-em));
 	line-height: 1.5;
 }
 
@@ -789,7 +596,7 @@ a {
 }
 
 .article-body [role="doc-endnotes"] li {
-	margin: 0 0 calc(0.35 * var(--mvn-em));
+	margin: 0 0 calc(0.35 * var(--tswg-scrptm-em));
 	text-indent: 0;
 }
 
@@ -819,15 +626,15 @@ a {
 	color: var(--accent);
 }
 
-.article-body .mvn-code-block,
+.article-body .tswg-scrptm-code-block,
 .article-body .code-block {
 	position: relative;
 }
 
 .article-body .copy-button {
 	position: absolute;
-	right: calc(0.5 * var(--mvn-code-em));
-	bottom: calc(0.4 * var(--mvn-code-em));
+	right: calc(0.5 * var(--tswg-scrptm-code-em));
+	bottom: calc(0.4 * var(--tswg-scrptm-code-em));
 	padding: 0.05rem 0.5rem;
 	border: 1px solid #00cccc;
 	border-radius: 999px;
@@ -841,7 +648,7 @@ a {
 	transition: opacity 0.15s ease;
 }
 
-.article-body .mvn-code-block:hover .copy-button,
+.article-body .tswg-scrptm-code-block:hover .copy-button,
 .article-body .code-block:hover .copy-button,
 .article-body .copy-button:focus-visible,
 .article-body .copy-button.is-done {

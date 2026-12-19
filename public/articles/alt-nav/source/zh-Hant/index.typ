@@ -4,7 +4,7 @@
 // 聚合器鏈已斷(`_Mvn/_Common.typ`仍指舊路徑`_Mvn/tsinswreng-scriptorium`,該處不存在),
 // 故直接從`@local`包導入。包沙箱禁止包內image()走出包根,
 // 故圖片路徑在本文件用path()構造(按構造點錨定)後,傳包內ImgP/FnImgGenP渲染;
-// HTML靶的marker另傳字串,格式與舊版一致(相對發布目錄,由Scriptorium.csx解析)。
+// HTML靶的marker另傳字串,格式與舊版一致(相對發布目錄,由Scriptorium.cs解析)。
 #let ToImg = P => path("../" + P)
 #let Img = MkImg(ToImg)
 #let ImgGen = MkImgGen(ToImg)

@@ -38,9 +38,19 @@ function go(direction: "back" | "forward"): void {
 		history.forward();
 	}
 }
+
+// 主題鈕的文案與生成頁一致：public/assets/theme.js 從 data-theme-labels 讀，
+// 切換與持久化都在那支腳本裏，這裡只負責畫出按鈕。
+const themeLabels = JSON.stringify({
+	system: strings.theme.system,
+	light: strings.theme.light,
+	dark: strings.theme.dark,
+	switch: strings.themeSwitch,
+});
 </script>
 
 <template>
+	<a class="skip-link" href="#main">{{ strings.skipToContent }}</a>
 	<nav class="site-nav" :aria-label="strings.uiLanguage">
 		<div class="shell site-nav-inner">
 			<a class="brand name" :href="navPath('home')">{{ strings.siteName }}</a>
@@ -64,6 +74,17 @@ function go(direction: "back" | "forward"): void {
 						:aria-current="code === props.locale ? 'true' : undefined"
 					>{{ names[code] }}</a>
 				</div>
+				<button
+					class="theme-toggle"
+					type="button"
+					data-theme-toggle
+					:data-theme-labels="themeLabels"
+					:title="strings.themeSwitch"
+					:aria-label="strings.themeSwitch"
+				>
+					<span class="theme-glyph" aria-hidden="true">&#9680;</span>
+					<span class="theme-label">{{ strings.theme.system }}</span>
+				</button>
 			</div>
 		</div>
 	</nav>
@@ -73,7 +94,7 @@ function go(direction: "back" | "forward"): void {
 			<p v-if="props.subtitle">{{ props.subtitle }}</p>
 		</div>
 	</header>
-	<main class="site-main">
+	<main id="main" class="site-main">
 		<div class="shell"><slot /></div>
 	</main>
 	<footer class="site-footer">

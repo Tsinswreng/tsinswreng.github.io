@@ -1,3 +1,7 @@
+/* 
+dotnet Mvn.cs build articles/non-escape-text-block/_Manifest.typ -o _Publish/
+dotnet ZhihuPub.cs _Publish/articles/non-escape-text-block/zh-Hans/index.html
+ */
 #metadata((
 	_Schema: "2",
 	Slug: "non-escape-text-block",
@@ -16,6 +20,7 @@
 				(
 					File: "index.typ",
 					Inputs: (:),
+					// Inputs: (Zhihu:"true"),
 				),
 			),
 
